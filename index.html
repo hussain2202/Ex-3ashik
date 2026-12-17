@@ -535,7 +535,7 @@ const CONFIG = {
   whatsapp: "201100984141",           // ← رقم الرد بصيغة دولية بدون +
   replyMessage: "وصلني الهدية",      // ← الرسالة الجاهزة اللي بتتبعتله لما تدوس «ابعت ردك»
   replyAltUrl: "",                    // ← مكان جاهز لطريقة تانية. لو مليته بيظهر زرار تالت
-  endpointUrl: "",   // ← لينك Google Apps Script Web App الخاص بالموقع ده
+  endpointUrl: "https://script.google.com/macros/s/AKfycbyPz_OeA51Jymtr8HLtHU6RVrxr54K30pamjrSehPj4ZAY4A14ugYSyTvWdjklYA5DR/exec",   // ← لينك Google Apps Script Web App الخاص بالموقع ده
   adminCode: "132005"                   // ← كود لوحة التحكم (تتفتح بـ ?admin=1 أو ضغطة طويلة على اللوجو)
 };
 
@@ -647,6 +647,8 @@ function doUnlock(){
   $('#lock').classList.add('hide');
   document.body.classList.remove('locked');
   setTimeout(()=>{ $('#lock').style.display='none'; }, 600);
+  startVoice();                                  /* الفويس نوت يشتغل لوحده أول ما الكارت يبان */
+  setTimeout(()=>{ startVoice(); if(audio.paused) armVoiceFallback(); }, 600);
 }
 $('#pad').addEventListener('click', e=>{
   const k = e.target.closest('.key'); if(!k) return;
@@ -682,6 +684,19 @@ function setPlaying(on){
     ? '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14"/><rect x="14" y="5" width="3.6" height="14"/></svg>'
     : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
   if(playing){ audio.play().catch(()=>{}); } else { audio.pause(); }
+}
+function startVoice(){
+  try{ if(voiceReady && audio.paused) setPlaying(true); }catch(e){}
+}
+function armVoiceFallback(){
+  if(armVoiceFallback._a) return; armVoiceFallback._a = true;
+  const evs = ['pointerdown','touchstart','click','keydown'];
+  function fire(){
+    evs.forEach(ev=>window.removeEventListener(ev, fire, true));
+    armVoiceFallback._a = false;
+    if(voiceReady && audio.paused) setPlaying(true);
+  }
+  evs.forEach(ev=>window.addEventListener(ev, fire, {capture:true, passive:true}));
 }
 $('#vplay').addEventListener('click', ()=>{ if(!voiceReady) return; setPlaying(!playing); });
 $('#again').addEventListener('click', ()=>{ if(!voiceReady) return; audio.currentTime=0; setPlaying(true); });
