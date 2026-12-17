@@ -1318,7 +1318,7 @@ if(new URLSearchParams(location.search).has('demo')){
         box.innerHTML = '<div class="adm-note">المفتاح غلط أو مش متسجل. الزقه تاني في «مفتاح الردود» فوق.</div>';
         return;
       }
-      const list = Array.isArray(d.replies) ? d.replies : [];
+      const list = (Array.isArray(d.replies) ? d.replies : []).filter(it => !/^\s*__.*probe/i.test(String(it.text || '')));
       badge.textContent = list.length;
       const last = $a('#admLast');
       if(last){
