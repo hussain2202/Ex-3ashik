@@ -683,7 +683,7 @@ function setPlaying(on){
   $('#vplay').innerHTML = playing
     ? '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14"/><rect x="14" y="5" width="3.6" height="14"/></svg>'
     : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
-  if(playing){ audio.play().catch(()=>{}); } else { audio.pause(); }
+  if(playing){ if(!songAudio.paused) songAudio.pause(); audio.play().catch(()=>{}); } else { audio.pause(); }
 }
 function startVoice(){
   try{ if(voiceReady && audio.paused) setPlaying(true); }catch(e){}
@@ -889,7 +889,11 @@ function setSongPlaying(on){
   el.classList.toggle('playing', on);
   el.innerHTML = on ? PAUSE_GLYPH : PLAY_GLYPH;
 }
-songAudio.addEventListener('play', ()=>setSongPlaying(true));
+songAudio.addEventListener('play', ()=>{
+  setSongPlaying(true);
+  if(playing || !audio.paused){ setPlaying(false); }
+  if(audio.currentTime > 0){ try{ audio.currentTime = 0; }catch(e){} updVoice(); }
+});
 songAudio.addEventListener('pause', ()=>setSongPlaying(false));
 let songUserPaused = false;
 function armSongFallback(){
