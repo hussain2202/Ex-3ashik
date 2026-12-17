@@ -92,7 +92,7 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
 /* hearts drag */
 .hrow{position:relative;height:96px;margin:22px 4px 0}
 .hrow .line{position:absolute;left:0;right:0;top:38px;height:2px;background:rgba(255,255,255,.12);border-radius:2px}
-.hrow .ecg{position:absolute;left:0;right:0;top:16px;height:46px;overflow:visible}
+.hrow .ecg{position:absolute;left:0;right:0;top:16px;height:46px;max-width:100%;overflow:visible}
 .hrow .ecg path{fill:none;stroke:#eab7a2;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .hrow .h{position:absolute;top:14px;width:48px;height:48px;display:grid;place-items:center;touch-action:none}
 .hrow .h .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);
@@ -252,14 +252,14 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
 .lockcard .hcircle{margin:0 auto 12px}
 .lockcard .hi{font-family:Amiri,serif;font-size:24px;line-height:1.55;margin:0 4px 6px}
 .lockcard .sub{font-family:Cairo,sans-serif;font-size:10px;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:16px}
-.pboxes{display:flex;justify-content:center;gap:10px;margin-bottom:18px;direction:ltr}
-.pbox{width:42px;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.05);
+.pboxes{display:flex;justify-content:center;gap:clamp(5px,1.8vw,10px);margin-bottom:18px;direction:ltr}
+.pbox{flex:1 1 0;min-width:0;max-width:42px;height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.05);
   display:grid;place-items:center;font-family:Oswald,sans-serif;font-weight:200;font-size:19px;color:#fff}
 .pbox.on{border-color:#eab7a2;background:rgba(234,183,162,.14)}
 .pboxes.shake{animation:shk .42s ease}
 @keyframes shk{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}
   60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;max-width:100%}
 .key{height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);
   display:grid;place-items:center;font-family:Oswald,sans-serif;font-weight:200;font-size:18px;color:#fff;
   cursor:pointer;user-select:none;transition:background .15s}
@@ -454,7 +454,7 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
     <div class="replybox">
       <label class="rlabel" for="replyText">اكتبي ردك</label>
       <textarea id="replyText" rows="3" maxlength="600" placeholder="اكتبي اللي في قلبك..."></textarea>
-      <input id="replyHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;opacity:0;pointer-events:none">
+      <input id="replyHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;top:0;right:0;width:1px;height:1px;padding:0;margin:-1px;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none">
       <div class="replyrow">
         <button class="btn" id="replySend" type="button">ابعت ردك</button>
         <a class="btn ghost" id="waBtn" href="#" target="_blank" rel="noopener" style="display:none">كملي على واتساب</a>
