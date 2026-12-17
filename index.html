@@ -454,6 +454,7 @@ p.sub{font-family:Cairo,sans-serif;font-size:11px;color:rgba(255,255,255,.62);te
     <div class="replybox">
       <label class="rlabel" for="replyText">اكتبي ردك</label>
       <textarea id="replyText" rows="3" maxlength="600" placeholder="اكتبي اللي في قلبك..."></textarea>
+      <input id="replyHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;opacity:0;pointer-events:none">
       <div class="replyrow">
         <button class="btn" id="replySend" type="button">ابعت ردك</button>
         <a class="btn ghost" id="waBtn" href="#" target="_blank" rel="noopener" style="display:none">كملي على واتساب</a>
@@ -972,22 +973,15 @@ $('#envClose').addEventListener('click', closeEnvelope);
     say('بيبعت...');
     try{
       if(!CONFIG.endpointUrl) throw new Error('endpoint');
-      const body = JSON.stringify({action:'reply', text:text, ts:new Date().toISOString(), page:location.href});
+      const hpEl = $('#replyHp');
+      const body = JSON.stringify({action:'reply', text:text, ts:new Date().toISOString(), page:location.href, hp:(hpEl ? hpEl.value : '')});
       let sent = false, failure = '';
       try{
         const r = await fetch(CONFIG.endpointUrl, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body});
         sent = r.ok || r.type === 'opaque';
         if(!sent) failure = 'http ' + r.status;
       }catch(e){ failure = (e && e.message) || 'network'; }
-      if(!sent){
-        // لو المتصفح منع قراءة الرد، نتأكد إن الرد وصل فعلًا
-        try{
-          const g = await fetch(CONFIG.endpointUrl + (CONFIG.endpointUrl.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), {cache:'no-store'});
-          const d = await g.json();
-          const list = Array.isArray(d) ? d : (d.replies || []);
-          sent = list.some(it => String(it.text || '').trim() === text);
-        }catch(e){}
-      }
+      if(!sent && r && r.type === 'opaque') sent = true;
       if(!sent) throw new Error(failure || 'fail');
       const shown = text.length > 40 ? text.slice(0,40) + '…' : text;
       say('ردك وصل ✓ — اتبعت لصاحب الموقع: «' + shown + '»');
@@ -1094,6 +1088,8 @@ if(new URLSearchParams(location.search).has('demo')){
   const DRAFT_KEY = 'radwa:draft:v1';
   const GH_KEY    = 'radwa:gh:v1';
   const ADM_KEY   = 'radwa:adm:ok';
+  const RK_KEY    = 'radwa:rk:v1';
+  function readKey(){ try{ return String(localStorage.getItem(RK_KEY) || '').trim(); }catch(e){ return ''; } }
   const CODE = String(CONFIG.adminCode || '2468');
   const qs = new URLSearchParams(location.search);
   let draft = null, open = false, unlocked = false, busy = false;
@@ -1207,6 +1203,12 @@ if(new URLSearchParams(location.search).has('demo')){
       </div>
       <div id="admInbox" style="display:none">
         <div class="adm-sec">
+          <div class="adm-h">مفتاح الردود</div>
+          <label class="adm-l">الصق المفتاح هنا (مرة واحدة على الجهاز ده)<input id="admReadKey" type="password" autocomplete="off" placeholder="مفتاح الردود"></label>
+          <button class="adm-b adm-b2" data-act="savekey">حفظ المفتاح</button>
+          <div class="adm-note">المفتاح بيتخزن على الجهاز ده بس، ومش موجود في كود الموقع.</div>
+        </div>
+        <div class="adm-sec">
           <div class="adm-h">الردود الواصلة</div>
           <button class="adm-b adm-b2" data-act="refresh">تحديث الردود</button>
           <div class="adm-note" id="admLast"></div>
@@ -1304,13 +1306,19 @@ if(new URLSearchParams(location.search).has('demo')){
       box.innerHTML = '<div class="adm-note">لسه محتاج تحط لينك الـ Web App في endpointUrl جوه الكود (نفس اللينك اللي في السكريبت).</div>';
       return;
     }
+    const key = readKey();
+    if(!key){ box.innerHTML = '<div class="adm-note">محتاج تلزق «مفتاح الردود» فوق الأول.</div>'; badge.textContent = '0'; return; }
     box.innerHTML = '<div class="adm-note">بيجيب الردود...</div>';
     try{
-      const url = CONFIG.endpointUrl + (CONFIG.endpointUrl.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
-      const r = await fetch(url, {cache:'no-store'});
+      const r = await fetch(CONFIG.endpointUrl, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'list', key:key})});
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
-      const list = Array.isArray(d) ? d : (d.replies || []);
+      if(!d || d.ok !== true){
+        badge.textContent = '0';
+        box.innerHTML = '<div class="adm-note">المفتاح غلط أو مش متسجل. الزقه تاني في «مفتاح الردود» فوق.</div>';
+        return;
+      }
+      const list = Array.isArray(d.replies) ? d.replies : [];
       badge.textContent = list.length;
       const last = $a('#admLast');
       if(last){
@@ -1338,6 +1346,7 @@ if(new URLSearchParams(location.search).has('demo')){
     ov.querySelectorAll('.adm-tab').forEach(t=>t.classList.toggle('on', t.dataset.tab === name));
     stopInboxTimer();
     if(name === 'inbox'){
+      const rkEl = $a('#admReadKey'); if(rkEl) rkEl.value = readKey();
       loadReplies();
       inboxTimer = setInterval(loadReplies, 15000);
     }
@@ -1524,6 +1533,13 @@ if(new URLSearchParams(location.search).has('demo')){
     if(act === 'publish') publish();
     if(act === 'export') exportAll();
     if(act === 'refresh') loadReplies();
+    if(act === 'savekey'){
+      const v = ($a('#admReadKey').value || '').trim();
+      if(!v){ say('لزق المفتاح الأول', 'err'); return; }
+      try{ localStorage.setItem(RK_KEY, v); }catch(e){}
+      say('اتحفظ المفتاح على الجهاز ده.', 'ok');
+      loadReplies();
+    }
   });
   $a('#admFile').addEventListener('change', e=>{
     addFiles([...e.target.files]);
